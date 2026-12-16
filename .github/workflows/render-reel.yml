@@ -28,8 +28,13 @@ jobs:
           node-version: '22'
       - name: Install renderer deps
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y ffmpeg
+          # Retry apt: a mirror flake once failed this step with
+          # "Unable to locate package ffmpeg" (2026-12-11).
+          for attempt in 1 2 3; do
+            sudo apt-get update -qq && sudo apt-get install -y --fix-missing ffmpeg && break
+            if [ "$attempt" = 3 ]; then echo "apt install failed after 3 attempts"; exit 1; fi
+            echo "apt attempt $attempt failed; retrying in 10s"; sleep 10
+          done
       - name: Configure Pages
         id: pages
         uses: actions/configure-pages@v5
