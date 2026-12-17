@@ -93,3 +93,18 @@ jobs:
       - name: Deploy Pages
         id: deployment
         uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - name: Wait before Deploy Pages retry
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 30
+      - name: Deploy Pages (retry)
+        id: deployment-retry
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - name: Wait before Deploy Pages retry 2
+        if: steps.deployment-retry.outcome == 'failure'
+        run: sleep 60
+      - name: Deploy Pages (retry 2)
+        if: steps.deployment-retry.outcome == 'failure'
+        uses: actions/deploy-pages@v4
