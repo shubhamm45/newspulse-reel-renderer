@@ -85,7 +85,19 @@ jobs:
             git fetch ./publish HEAD
             commit=$(git rev-parse FETCH_HEAD)
           fi
-          git push origin "$commit:refs/heads/gh-pages"
+          for attempt in 1 2 3; do
+            if git push origin "$commit:refs/heads/gh-pages"; then break; fi
+            if [ "$attempt" = 3 ]; then echo "gh-pages push failed after 3 attempts"; exit 1; fi
+            echo "gh-pages push failed (attempt $attempt), rebasing onto latest gh-pages and retrying"
+            sleep 15
+            git fetch origin gh-pages
+            git -C publish rebase FETCH_HEAD || { git -C publish rebase --abort; exit 1; }
+            commit=$(git -C publish rev-parse HEAD)
+            if [ -d publish/.git ]; then
+              git fetch ./publish HEAD
+              commit=$(git rev-parse FETCH_HEAD)
+            fi
+          done
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v4
         with:
