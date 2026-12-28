@@ -30,11 +30,15 @@ jobs:
         run: |
           # Retry apt: a mirror flake once failed this step with
           # "Unable to locate package ffmpeg" (2026-12-11).
-          for attempt in 1 2 3; do
-            timeout 240 sudo apt-get -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 -o Acquire::Retries=1 update -qq && timeout 240 sudo apt-get -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 -o Acquire::Retries=1 install -y --fix-missing ffmpeg && break
-            if [ "$attempt" = 3 ]; then echo "apt install failed after 3 attempts"; exit 1; fi
-            echo "apt attempt $attempt failed; retrying in 10s"; sleep 10
-          done
+          if command -v ffmpeg >/dev/null; then
+            echo "ffmpeg and fonts already present; skipping apt"
+          else
+            for attempt in 1 2 3; do
+              timeout 150 sudo apt-get -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 -o Acquire::Retries=1 update -qq && timeout 150 sudo apt-get -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 -o Acquire::Retries=1 install -y --fix-missing ffmpeg && break
+              if [ "$attempt" = 3 ]; then echo "apt install failed after 3 attempts"; exit 1; fi
+              echo "apt attempt $attempt failed; retrying in 10s"; sleep 10
+            done
+          fi
       - name: Configure Pages
         id: pages
         uses: actions/configure-pages@v5
